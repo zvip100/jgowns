@@ -193,6 +193,11 @@ describe("PhotoStrip", () => {
     expect(activeBar(render(null).bars)).toBe(0);
   });
 
+  it("keys slides by position, so a repeated photo keeps its own slide", () => {
+    const slides = render(HOVER_STRIP).rail.props.children as Element[];
+    expect(slides.map((slide) => slide.key)).toEqual(["0", "1", "2"]);
+  });
+
   it("keeps the swipe strip out of the tab order inside the card link", () => {
     expect(render(TOUCH_STRIP).rail.props.tabIndex).toBe(-1);
   });

@@ -117,7 +117,7 @@ export function PhotoStrip({
       >
         {imageUrls.map((url, index) => (
           <div
-            key={url}
+            key={index}
             className={cn(
               "relative size-full shrink-0 snap-start overflow-hidden can-hover:absolute can-hover:inset-0",
               index > 0 &&
@@ -142,9 +142,9 @@ export function PhotoStrip({
         aria-hidden
         className='pointer-events-none absolute inset-x-4 bottom-3 flex gap-1 transition-opacity duration-200 can-hover:opacity-0 can-hover:group-hover/photos:opacity-100'
       >
-        {imageUrls.map((url, index) => (
+        {imageUrls.map((_url, index) => (
           <span
-            key={url}
+            key={index}
             className={cn(
               "h-0.75 flex-1 rounded-full shadow-[0_0_3px_rgba(49,38,29,0.45)] transition-colors",
               index === activeIndex ? "bg-white" : "bg-[#7e644b]/45",
