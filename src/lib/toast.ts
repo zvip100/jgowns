@@ -8,8 +8,7 @@ import type { Action } from "sonner";
 /** Errors linger longer than neutral toasts */
 const ERROR_DURATION_MS = 6000;
 
-/** Narrowed subset of Sonner's per-toast options exposed to call sites. `action`
- * is typed for future use (e.g. an "Undo" button) but unused in v1. Passing an
+/** Narrowed subset of Sonner's per-toast options exposed to call sites. Passing an
  * `id` that matches a live toast updates it in place instead of stacking a new
  * one (used to replace an optimistic success with a failure notice). */
 export type ToastOptions = {

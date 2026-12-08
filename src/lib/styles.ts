@@ -46,6 +46,10 @@ export const FILTER_COUNT_BADGE_CLASS =
 export const HIDDEN_SCROLLBAR_CLASS =
   "[-ms-overflow-style:none] [scrollbar-width:none] [&::-webkit-scrollbar]:hidden";
 
+/** Turns a shadcn Skeleton into the gold shimmer bar used by loading states. */
+export const SKELETON_SHIMMER_CLASS =
+  "skeleton-shimmer animate-none bg-transparent";
+
 /** Inline underlined gold text link (legal documents + the contact intro). */
 export const LEGAL_LINK_CLASS =
   "text-(--accent-deep) underline underline-offset-2 transition-colors hover:text-[#a0733f]";
@@ -156,10 +160,10 @@ export const TRAFFIC_BLOCK_SPAN = {
   engagement: "col-span-2 lg:col-span-5",
 } as const;
 
-/** Circular heart-icon button shared by the wishlist heart toggle and navbar trigger. */
-export const WISHLIST_HEART_BUTTON_CLASS =
+/** Circular icon button (wishlist heart, navbar wishlist trigger, share). ACTIVE marks a saved heart. */
+export const ROUND_ICON_BUTTON_CLASS =
   "inline-flex size-11 shrink-0 items-center justify-center rounded-full border transition-colors";
-export const WISHLIST_HEART_UNSAVED_CLASS =
+export const ROUND_ICON_BUTTON_IDLE_CLASS =
   "border-[#decdb8] bg-[#fff9f0] text-[#a08a72] hover:text-[#8a6232]";
-export const WISHLIST_HEART_SAVED_CLASS =
+export const ROUND_ICON_BUTTON_ACTIVE_CLASS =
   "border-[#b58d5f]/70 bg-[#b3854c]/12 text-[#8a6232]";

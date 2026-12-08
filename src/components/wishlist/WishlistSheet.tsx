@@ -9,7 +9,11 @@ import { Alert, AlertDescription } from '@/components/ui/alert';
 import { Badge } from '@/components/ui/badge';
 import { captureEvent } from '@/lib/analytics/client';
 import { BUYER_EVENTS } from '@/lib/analytics/events';
-import { LEGAL_LINK_CLASS } from '@/lib/styles';
+import {
+  LEGAL_LINK_CLASS,
+  ROUND_ICON_BUTTON_CLASS,
+  ROUND_ICON_BUTTON_IDLE_CLASS,
+} from '@/lib/styles';
 import { IMAGE_QUALITY } from '@/lib/types';
 import {
   Empty,
@@ -105,6 +109,7 @@ function WishlistRow({ item, onRemove, onNavigate }: WishlistRowProps) {
       <button
         type="button"
         onClick={() => onRemove(item.listingId)}
+        title="Remove from wishlist"
         aria-label={`Remove ${snapshot.title} from wishlist`}
         className="inline-flex size-8 shrink-0 items-center justify-center rounded-full text-[#a08a72] transition-colors hover:bg-[#fff9f0] hover:text-[#b3541e]"
       >
@@ -154,8 +159,9 @@ export function WishlistSheet() {
             <SheetClose asChild>
               <button
                 type="button"
+                title="Close"
                 aria-label="Close wishlist"
-                className="inline-flex size-9 shrink-0 items-center justify-center rounded-full border border-[#decdb8] bg-[#fff9f0] text-[#a08a72] transition-colors hover:text-[#8a6232]"
+                className={cn(ROUND_ICON_BUTTON_CLASS, ROUND_ICON_BUTTON_IDLE_CLASS, 'size-9')}
               >
                 <X className="size-5" aria-hidden="true" />
               </button>

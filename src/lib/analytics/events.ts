@@ -23,6 +23,7 @@ export const BUYER_EVENTS = {
   contactCopied: "contact_copied",
   wishlistAdded: "wishlist_added",
   wishlistRemoved: "wishlist_removed",
+  listingShared: "listing_shared",
   listingPhotosBrowsed: "listing_photos_browsed",
   lightboxOpened: "lightbox_opened",
 } as const;
@@ -115,7 +116,7 @@ export function listingViewProperties(
 
 /**
  * `sold_listing_viewed`, `wishlist_added` and `wishlist_removed` carry only
- * these three (spec §5.1). The wishlist drawer knows a saved row's id but not
+ * these three, and `listing_shared` adds its method (spec §5.1). The wishlist drawer knows a saved row's id but not
  * its category or price, so those arrive null from that surface.
  */
 export type ListingSummaryProperties = {

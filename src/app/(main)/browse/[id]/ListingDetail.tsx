@@ -1,5 +1,6 @@
 import {
   listingContactProperties,
+  listingSummaryProperties,
   listingViewProperties,
 } from "@/lib/analytics/events";
 import {
@@ -10,7 +11,7 @@ import {
   listingPriceValue,
   sortListingSizes,
 } from "@/lib/listing-variants";
-import { APP_TIME_ZONE } from "@/lib/site";
+import { APP_TIME_ZONE, SITE_URL } from "@/lib/site";
 import { GOWN_CATEGORIES } from "@/lib/types";
 import { cn } from "@/lib/utils";
 
@@ -18,6 +19,7 @@ import { BackLink } from "./BackLink";
 import { ContactPanel } from "./ContactPanel";
 import { ImageViewer } from "./ImageViewer";
 import { ListingViewTracker } from "./ListingViewTracker";
+import { ShareButton } from "./ShareButton";
 import { WishlistButton } from "./WishlistButton";
 
 import type { ListingWithSizes } from "@/lib/types";
@@ -69,20 +71,29 @@ export function ListingDetail({ listing }: ListingDetailProps) {
               </span>
             )}
             <div className='flex items-start justify-between gap-3'>
-              <h1 className='text-[1.9rem] text-[#2f241b] sm:text-4xl'>
+              <h1 className='min-w-0 wrap-break-word text-[1.9rem] text-[#2f241b] sm:text-4xl'>
                 {listing.title}
               </h1>
-              <WishlistButton
-                listingId={listing.id}
-                title={listing.title}
-                category={listing.category}
-                price={listingPriceValue(listing)}
-                priceLabel={listingPriceSummary(listing)}
-                image={listing.image_urls[0] ?? null}
-                blurDataUrl={listing.image_blur_data_urls[0] ?? null}
-                status={listing.status === 'sold' ? 'sold' : 'active'}
-                sold={sold}
-              />
+              <div className='flex shrink-0 gap-2'>
+                {!sold && (
+                  <ShareButton
+                    url={`${SITE_URL}/browse/${listing.id}`}
+                    title={listing.title}
+                    shareProperties={listingSummaryProperties(listing)}
+                  />
+                )}
+                <WishlistButton
+                  listingId={listing.id}
+                  title={listing.title}
+                  category={listing.category}
+                  price={listingPriceValue(listing)}
+                  priceLabel={listingPriceSummary(listing)}
+                  image={listing.image_urls[0] ?? null}
+                  blurDataUrl={listing.image_blur_data_urls[0] ?? null}
+                  status={listing.status === 'sold' ? 'sold' : 'active'}
+                  sold={sold}
+                />
+              </div>
             </div>
             <p className='mt-3 font-display text-[2.6rem] leading-none text-[#8a6232]'>
               {listingPriceSummary(listing)}

@@ -4,6 +4,9 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/* The device's main input is a mouse or trackpad. Anything unsure gets the touch layout. */
+@custom-variant can-hover (@media (hover: hover) and (pointer: fine));
+
 :root {
   /* Typography — next/font injects --font-fraunces / --font-manrope on <html>
      via its .variable className; the static fallbacks here keep things rendering
