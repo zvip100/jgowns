@@ -3,7 +3,7 @@
 import { Heart } from 'lucide-react';
 
 import { useWishlist } from '@/components/wishlist/WishlistProvider';
-import { WISHLIST_HEART_BUTTON_CLASS, WISHLIST_HEART_UNSAVED_CLASS } from '@/lib/styles';
+import { ROUND_ICON_BUTTON_CLASS, ROUND_ICON_BUTTON_IDLE_CLASS } from '@/lib/styles';
 import { cn } from '@/lib/utils';
 
 type WishlistTriggerProps = {
@@ -17,11 +17,12 @@ export function WishlistTrigger({ className }: WishlistTriggerProps) {
     <button
       type="button"
       onClick={toggle}
+      title="Wishlist"
       aria-label="Open wishlist"
       className={cn(
         'relative',
-        WISHLIST_HEART_BUTTON_CLASS,
-        WISHLIST_HEART_UNSAVED_CLASS,
+        ROUND_ICON_BUTTON_CLASS,
+        ROUND_ICON_BUTTON_IDLE_CLASS,
         className,
       )}
     >

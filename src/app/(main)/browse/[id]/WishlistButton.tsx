@@ -6,9 +6,9 @@ import { useWishlist } from '@/components/wishlist/WishlistProvider';
 import { captureEvent } from '@/lib/analytics/client';
 import { BUYER_EVENTS } from '@/lib/analytics/events';
 import {
-  WISHLIST_HEART_BUTTON_CLASS,
-  WISHLIST_HEART_SAVED_CLASS,
-  WISHLIST_HEART_UNSAVED_CLASS,
+  ROUND_ICON_BUTTON_CLASS,
+  ROUND_ICON_BUTTON_ACTIVE_CLASS,
+  ROUND_ICON_BUTTON_IDLE_CLASS,
 } from '@/lib/styles';
 import { cn } from '@/lib/utils';
 
@@ -70,12 +70,13 @@ export function WishlistButton({
       type="button"
       onClick={handleClick}
       aria-pressed={saved}
+      title={saved ? 'Remove from wishlist' : 'Add to wishlist'}
       aria-label={
         saved ? `Remove ${title} from wishlist` : `Save ${title} to wishlist`
       }
       className={cn(
-        WISHLIST_HEART_BUTTON_CLASS,
-        saved ? WISHLIST_HEART_SAVED_CLASS : WISHLIST_HEART_UNSAVED_CLASS,
+        ROUND_ICON_BUTTON_CLASS,
+        saved ? ROUND_ICON_BUTTON_ACTIVE_CLASS : ROUND_ICON_BUTTON_IDLE_CLASS,
       )}
     >
       <Heart

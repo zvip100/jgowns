@@ -1,5 +1,6 @@
 import { Card, CardContent } from "@/components/ui/card";
 import { Skeleton } from "@/components/ui/skeleton";
+import { SKELETON_SHIMMER_CLASS } from "@/lib/styles";
 
 import ListingsGridWrap from "./ListingsGridWrap";
 
@@ -34,7 +35,7 @@ export default function ListingsSkeleton() {
   return (
     <>
       <div className='mb-4 flex justify-end' aria-hidden>
-        <Skeleton className='skeleton-shimmer h-4 w-32 animate-none rounded-full bg-transparent sm:h-4.5 sm:w-36' />
+        <Skeleton className={`${SKELETON_SHIMMER_CLASS} h-4 w-32 rounded-full sm:h-4.5 sm:w-36`} />
       </div>
 
       <div>
@@ -45,18 +46,23 @@ export default function ListingsSkeleton() {
               className={`surface-panel hairline gap-0 overflow-hidden rounded-3xl bg-transparent p-0 py-0 ring-0 ${delays.card}`}
             >
               <Skeleton
-                className={`skeleton-shimmer aspect-3/4 w-full animate-none rounded-none bg-transparent ${delays.card}`}
+                className={`${SKELETON_SHIMMER_CLASS} aspect-3/4 w-full rounded-none ${delays.card}`}
               />
-              <CardContent className='space-y-2.5 bg-[#efe7dc]/40 p-4 sm:p-5'>
+              <CardContent className='space-y-2 bg-[#efe7dc]/40 p-4 sm:p-5'>
                 <Skeleton
-                  className={`skeleton-shimmer h-4 w-4/5 animate-none rounded-full bg-transparent ${delays.title}`}
+                  className={`${SKELETON_SHIMMER_CLASS} h-5 w-4/5 rounded-full sm:h-6.25 ${delays.title}`}
                 />
                 <Skeleton
-                  className={`skeleton-shimmer h-3 w-1/2 animate-none rounded-full bg-transparent ${delays.meta}`}
+                  className={`${SKELETON_SHIMMER_CLASS} h-4 w-1/2 rounded-full sm:h-5 ${delays.meta}`}
                 />
-                <Skeleton
-                  className={`skeleton-shimmer mt-1 h-5 w-2/5 animate-none rounded-full bg-transparent ${delays.price}`}
-                />
+                <div className='flex h-6 items-center justify-between sm:h-7'>
+                  <Skeleton
+                    className={`${SKELETON_SHIMMER_CLASS} h-4 w-1/3 rounded-full ${delays.price}`}
+                  />
+                  <Skeleton
+                    className={`${SKELETON_SHIMMER_CLASS} h-5 w-1/4 rounded-full ${delays.price}`}
+                  />
+                </div>
               </CardContent>
             </Card>
           ))}

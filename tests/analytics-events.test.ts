@@ -30,6 +30,7 @@ describe("analytics event catalogue", () => {
       contactCopied: "contact_copied",
       wishlistAdded: "wishlist_added",
       wishlistRemoved: "wishlist_removed",
+      listingShared: "listing_shared",
       listingPhotosBrowsed: "listing_photos_browsed",
       lightboxOpened: "lightbox_opened",
     });
@@ -70,7 +71,6 @@ describe("analytics event catalogue", () => {
 
   it("omits the events the spec deliberately cut", () => {
     const names: string[] = Object.values(ALL_EVENTS);
-    expect(names).not.toContain("listing_shared");
     expect(names).not.toContain("dead_listing_viewed");
     expect(names).not.toContain("filters_applied");
     // §5.5: abandonment is a funnel, never an event.

@@ -1,11 +1,10 @@
 import { Skeleton } from '@/components/ui/skeleton';
-
-const SHIMMER_CLASS = 'skeleton-shimmer animate-none bg-transparent';
+import { SKELETON_SHIMMER_CLASS } from '@/lib/styles';
 
 type BarProps = { className: string };
 
 function Bar({ className }: BarProps) {
-  return <Skeleton className={`${SHIMMER_CLASS} ${className}`} />;
+  return <Skeleton className={`${SKELETON_SHIMMER_CLASS} ${className}`} />;
 }
 
 type FieldSkeletonProps = { labelWidth: string; control?: string };
