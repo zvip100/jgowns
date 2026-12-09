@@ -3,8 +3,8 @@ import { renderToStaticMarkup } from "react-dom/server";
 import { describe, expect, it, vi } from "vitest";
 
 vi.mock("next/image", () => ({
-  default: ({ src, alt, className }: { src: string; alt: string; className: string }) =>
-    React.createElement("img", { src, alt, className }),
+  default: ({ src, alt, className, loading }: { src: string; alt: string; className: string; loading?: string }) =>
+    React.createElement("img", { src, alt, className, loading }),
 }));
 vi.mock("next/link", () => ({
   default: ({ href, children, className }: { href: string; children: React.ReactNode; className: string }) =>
@@ -69,6 +69,18 @@ describe("GownCard", () => {
     const out = html();
     expect(out).toContain("-webkit-line-clamp_0s_250ms_allow-discrete");
     expect(out).toContain("can-hover:group-hover/info:delay-0");
+  });
+
+  it("loads the photo lazily unless the card is near the top of the page", () => {
+    expect(html()).not.toContain("loading=");
+    expect(html({}, { isEager: true })).toContain('loading="eager"');
+  });
+
+  it("puts every photo of an eager multi-photo card in the HTML", () => {
+    const photos = ["a.webp", "b.webp", "c.webp"];
+    const out = html({ image_urls: photos }, { isEager: true });
+    expect(photos.every((photo) => out.includes(`src="${photo}"`))).toBe(true);
+    expect(html({ image_urls: photos })).not.toContain('src="b.webp"');
   });
 
   it("carries the filters to the listing link", () => {

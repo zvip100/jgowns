@@ -20,12 +20,15 @@ type GownCardProps = {
   backQuery?: string;
   /** Active size filters — matching sizes are highlighted in the summary. */
   matchedSizePairs?: { sizeGroup: SizeGroupSlug; size: string }[];
+  /** Near the top of the page: its photos load with the HTML. */
+  isEager?: boolean;
 };
 
 export default function GownCard({
   listing,
   backQuery,
   matchedSizePairs,
+  isEager = false,
 }: GownCardProps) {
   const sizes = sortListingSizes(availableSizes(listing.sizes));
   const matchedKeys = new Set(
@@ -45,15 +48,18 @@ export default function GownCard({
         <div className='relative isolate aspect-3/4 overflow-hidden bg-[#efe7dc]'>
           {listing.image_urls.length > 1 ? (
             <PhotoStrip
+              key={listing.image_urls.join(" ")}
               imageUrls={listing.image_urls}
               blurDataUrls={listing.image_blur_data_urls}
               title={listing.title}
+              isEager={isEager}
             />
           ) : (
             <GownCardImage
               src={listing.image_urls[0]}
               blurDataUrl={listing.image_blur_data_urls[0]}
               alt={listing.title}
+              loading={isEager ? "eager" : undefined}
             />
           )}
           {listing.color && (

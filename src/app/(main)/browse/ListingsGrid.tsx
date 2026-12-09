@@ -22,6 +22,9 @@ import type {
 import GownCard from "./GownCard";
 import ListingsGridWrap from "./ListingsGridWrap";
 
+/** Two rows of the widest grid: their photos start with the HTML instead of after hydration. */
+const EAGER_CARD_COUNT = 8;
+
 const EMPTY_SHELL_CLASS =
   "surface-panel hairline rounded-[1.8rem] border-0 py-20 text-[#8e7962]";
 
@@ -114,12 +117,13 @@ export default function ListingsGrid({
 
   return (
     <ListingsGridWrap>
-      {(listings ?? []).map((listing) => (
+      {(listings ?? []).map((listing, index) => (
         <GownCard
           key={listing.id}
           listing={listing}
           backQuery={backQuery}
           matchedSizePairs={matchedSizePairs}
+          isEager={index < EAGER_CARD_COUNT}
         />
       ))}
     </ListingsGridWrap>
