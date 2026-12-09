@@ -1,115 +1,227 @@
 "use client";
 
-import { useEffect, useRef, useState } from "react";
+import { useEffect, useReducer, useRef } from "react";
 
 import { HIDDEN_SCROLLBAR_CLASS } from "@/lib/styles";
 import { cn } from "@/lib/utils";
 
 import { GownCardImage } from "./GownCardImage";
+import {
+  initialPhotoStripState,
+  photoIndexAtPointer,
+  photoIndexAtScroll,
+  photoStripReducer,
+  readyRunLength,
+} from "./photo-strip-state";
+import { PhotoStripBars } from "./PhotoStripBars";
 
-import type { PointerEvent } from "react";
+import type { PointerEvent, TouchEvent } from "react";
 
 type PhotoStripProps = {
   imageUrls: string[];
   blurDataUrls: string[];
   title: string;
+  /** Near the top of the page: every photo loads with the HTML, not after hydration. */
+  isEager: boolean;
 };
 
-/** The photo under the pointer when the strip is split into equal side-by-side zones. */
-export function photoIndexAtPointer(
-  offsetX: number,
-  width: number,
-  count: number,
-): number {
-  if (width <= 0) return 0;
-  const index = Math.floor((offsetX / width) * count);
-  return Math.min(count - 1, Math.max(0, index));
+/** Where a touch began, and the photo past the strip's end at that moment. */
+type TouchStart = { x: number; y: number; isAtEnd: boolean; nextIndex: number };
+type PointerPosition = { x: number; y: number };
+
+const SWIPE_THRESHOLD_PX = 24;
+
+/**
+ * Half a screen above and one below: far enough ahead to finish before the
+ * visitor arrives. In pixels, since the spec resolves percentage margins
+ * against the width and Chromium against the height.
+ */
+function preloadRootMargin(): string {
+  const height = window.innerHeight;
+  return `${Math.round(height / 2)}px 0px ${height}px 0px`;
 }
 
-/** The photo a swiped strip is resting on. */
-export function photoIndexAtScroll(
-  scrollLeft: number,
-  width: number,
-  count: number,
-): number {
-  if (width <= 0) return 0;
-  return Math.min(count - 1, Math.max(0, Math.round(scrollLeft / width)));
+/** Follows the CSS: the hover layout clips the strip, the swipe layout scrolls it. */
+function isSwipeLayout(strip: HTMLElement): boolean {
+  return getComputedStyle(strip).overflowX !== "hidden";
+}
+
+function isOnScreen(element: HTMLElement): boolean {
+  const bounds = element.getBoundingClientRect();
+  return bounds.bottom > 0 && bounds.top < window.innerHeight;
 }
 
 /**
  * Every photo of a multi-photo listing: a swipeable strip on touch, and a stack
  * that flips with the cursor under `can-hover`. CSS alone picks the layout.
- * Photos after the cover load on the first hover or swipe.
+ * Photos after the cover preload as the card nears the screen, and a photo is
+ * shown only once decoded: until then the current one stays and its bar fills.
  */
 export function PhotoStrip({
   imageUrls,
   blurDataUrls,
   title,
+  isEager,
 }: PhotoStripProps) {
   const stripRef = useRef<HTMLDivElement>(null);
-  const [activeIndex, setActiveIndex] = useState(0);
-  const [isEngaged, setIsEngaged] = useState(false);
+  const touchStartRef = useRef<TouchStart | null>(null);
+  const lastPointerRef = useRef<PointerPosition | null>(null);
   const count = imageUrls.length;
+  const [state, dispatch] = useReducer(
+    photoStripReducer,
+    initialPhotoStripState(count, isEager),
+  );
+  const { isNearView, activeIndex, targetIndex, advanceIndex } = state;
+  const readyCount = readyRunLength(state.readyPhotos);
 
-  // Catches a swipe made before hydration, and a kept-alive page shown again.
+  // Matches the bars to the strip when a kept-alive page is shown again.
   useEffect(() => {
     const strip = stripRef.current;
     if (!strip) return;
-    const index = photoIndexAtScroll(
-      strip.scrollLeft,
-      strip.clientWidth,
-      count,
-    );
-    setActiveIndex(index);
-    if (index > 0) setIsEngaged(true);
+    dispatch({
+      type: "scroll",
+      index: photoIndexAtScroll(strip.scrollLeft, strip.clientWidth, count),
+    });
   }, [count]);
 
-  // A scrollable strip is in swipe layout, where scrolling owns the index.
+  // A request still pending when the page is hidden must not advance it later.
+  useEffect(() => () => dispatch({ type: "cancel" }), []);
+
+  useEffect(() => {
+    const strip = stripRef.current;
+    if (isNearView || !strip) return;
+    const observer = new IntersectionObserver(
+      (entries) => {
+        if (entries.some((entry) => entry.isIntersecting)) {
+          dispatch({ type: "near" });
+        }
+      },
+      { rootMargin: preloadRootMargin() },
+    );
+    observer.observe(strip);
+    return () => observer.disconnect();
+  }, [isNearView]);
+
+  // Never under a finger, and never for a card that left the screen meanwhile.
+  useEffect(() => {
+    const strip = stripRef.current;
+    if (advanceIndex === null || !strip) return;
+    if (touchStartRef.current === null && isOnScreen(strip)) {
+      strip.scrollTo({
+        left: advanceIndex * strip.clientWidth,
+        behavior: matchMedia("(prefers-reduced-motion: reduce)").matches
+          ? "instant"
+          : "smooth",
+      });
+    }
+    dispatch({ type: "advanced" });
+  }, [advanceIndex]);
+
   function ownsHover(event: PointerEvent<HTMLDivElement>): boolean {
     const strip = stripRef.current;
     return (
-      event.pointerType !== "touch" &&
-      strip !== null &&
-      strip.scrollWidth <= strip.clientWidth
+      event.pointerType !== "touch" && strip !== null && !isSwipeLayout(strip)
     );
   }
 
-  function handlePointer(event: PointerEvent<HTMLDivElement>): void {
+  // A card scrolled under a resting cursor gets pointer events at the same spot.
+  function handlePointerMove(event: PointerEvent<HTMLDivElement>): void {
+    const last = lastPointerRef.current;
+    lastPointerRef.current = { x: event.clientX, y: event.clientY };
+    if (!last || (last.x === event.clientX && last.y === event.clientY)) return;
     if (!ownsHover(event)) return;
 
     const bounds = event.currentTarget.getBoundingClientRect();
-    setIsEngaged(true);
-    setActiveIndex(
-      photoIndexAtPointer(event.clientX - bounds.left, bounds.width, count),
-    );
+    dispatch({
+      type: "point",
+      index: photoIndexAtPointer(
+        event.clientX - bounds.left,
+        bounds.width,
+        count,
+      ),
+    });
   }
 
   function handlePointerLeave(event: PointerEvent<HTMLDivElement>): void {
+    lastPointerRef.current = null;
     if (!ownsHover(event)) return;
-    setActiveIndex(0);
+    dispatch({ type: "leave" });
   }
 
   function handleScroll(): void {
     const strip = stripRef.current;
     if (!strip) return;
-    setIsEngaged(true);
-    setActiveIndex(
-      photoIndexAtScroll(strip.scrollLeft, strip.clientWidth, count),
-    );
+    dispatch({
+      type: "scroll",
+      index: photoIndexAtScroll(strip.scrollLeft, strip.clientWidth, count),
+    });
+  }
+
+  function handleTouchStart(event: TouchEvent<HTMLDivElement>): void {
+    const strip = stripRef.current;
+    const touch = event.touches[0];
+    if (!strip || !touch || !isSwipeLayout(strip)) return;
+
+    touchStartRef.current = {
+      x: touch.clientX,
+      y: touch.clientY,
+      isAtEnd: strip.scrollLeft + strip.clientWidth >= strip.scrollWidth - 1,
+      nextIndex: readyCount,
+    };
+  }
+
+  function handleTouchCancel(): void {
+    touchStartRef.current = null;
+  }
+
+  // The strip ends at the last ready photo, so a swipe past it asks for the
+  // next one, and any swipe back drops that request.
+  function handleTouchEnd(event: TouchEvent<HTMLDivElement>): void {
+    const start = touchStartRef.current;
+    const touch = event.changedTouches[0];
+    touchStartRef.current = null;
+    if (!start || !touch) return;
+
+    const deltaX = touch.clientX - start.x;
+    const deltaY = touch.clientY - start.y;
+    if (
+      Math.abs(deltaX) < SWIPE_THRESHOLD_PX ||
+      Math.abs(deltaX) <= Math.abs(deltaY)
+    ) {
+      return;
+    }
+    if (deltaX > 0) {
+      dispatch({ type: "cancel" });
+      return;
+    }
+    if (start.isAtEnd && start.nextIndex < count) {
+      dispatch({ type: "reach", index: start.nextIndex });
+    }
+  }
+
+  function handleReady(index: number): void {
+    const strip = stripRef.current;
+    dispatch({
+      type: "ready",
+      index,
+      isSwipe: strip !== null && isSwipeLayout(strip),
+    });
   }
 
   return (
     <div
       data-slot='card-photos'
       className='group/photos absolute inset-0'
-      onPointerEnter={handlePointer}
-      onPointerMove={handlePointer}
+      onPointerMove={handlePointerMove}
       onPointerLeave={handlePointerLeave}
     >
       <div
         ref={stripRef}
         tabIndex={-1}
         onScroll={handleScroll}
+        onTouchStart={handleTouchStart}
+        onTouchEnd={handleTouchEnd}
+        onTouchCancel={handleTouchCancel}
         className={cn(
           "absolute inset-0 flex snap-x snap-mandatory overflow-x-auto overflow-y-hidden overscroll-x-contain can-hover:block can-hover:overflow-hidden",
           HIDDEN_SCROLLBAR_CLASS,
@@ -120,17 +232,20 @@ export function PhotoStrip({
             key={index}
             className={cn(
               "relative size-full shrink-0 snap-start overflow-hidden can-hover:absolute can-hover:inset-0",
+              index >= readyCount && "hidden can-hover:block",
               index > 0 &&
                 index !== activeIndex &&
                 "can-hover:pointer-events-none can-hover:opacity-0",
             )}
           >
-            {(index === 0 || isEngaged) && (
+            {(index === 0 || isNearView) && (
               <GownCardImage
                 src={url}
                 blurDataUrl={blurDataUrls[index]}
                 alt={index === 0 ? title : ""}
-                loading={index === 0 ? undefined : "eager"}
+                loading={index === 0 && !isEager ? undefined : "eager"}
+                fetchPriority={index === 0 ? undefined : "low"}
+                onReady={index === 0 ? undefined : () => handleReady(index)}
                 className='[[data-slot=card-photos]:hover_&]:scale-100'
               />
             )}
@@ -138,20 +253,11 @@ export function PhotoStrip({
         ))}
       </div>
       <span className='sr-only'>{count} photos</span>
-      <div
-        aria-hidden
-        className='pointer-events-none absolute inset-x-4 bottom-3 flex gap-1 transition-opacity duration-200 can-hover:opacity-0 can-hover:group-hover/photos:opacity-100'
-      >
-        {imageUrls.map((_url, index) => (
-          <span
-            key={index}
-            className={cn(
-              "h-0.75 flex-1 rounded-full shadow-[0_0_3px_rgba(49,38,29,0.45)] transition-colors",
-              index === activeIndex ? "bg-white" : "bg-[#7e644b]/45",
-            )}
-          />
-        ))}
-      </div>
+      <PhotoStripBars
+        count={count}
+        activeIndex={activeIndex}
+        targetIndex={targetIndex}
+      />
     </div>
   );
 }

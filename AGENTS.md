@@ -32,9 +32,10 @@ Read this file and `MEMORY.md` before every change.
 - **When multiple valid approaches exist**, list them and wait for approval before writing code. Survey the real option space, do not cap at two, and do not lead with the heaviest. Include the lighter alternatives with each trade-off even when you have a recommendation.
 - **Multiple visual options go in one artifact**, side by side in the app's real palette and context with each trade-off. A prose list or an injected page mock is not a substitute. Wait for the pick before coding.
 - **Always the simplest, cleanest, best-practice solution.** No over-engineering.
+- **Write day-one code.** Build or fix as if the repo had been written with this change in mind from the start, not as a patch layered on top to make it work. A fix (from a review or otherwise) removes the cause by design, not just the reported symptom.
 - **Responses mirror the task.** Simple question, short answer. Complex task, full but concise. No filler phrases. Prefer bullet points over long paragraphs when the content can be listed. 
 - **No over-commenting.** One short JSDoc-style comment above a complex function is fine; a multi-paragraph JSDoc is itself over-commenting. Never comment above random lines, never paragraph-style comments in code. Trim excessive comments in files you modify.
-- **Code review / suggestion evaluation:** compile all findings into a single list before editing any file. Wait for explicit "apply all" or selective approval. Never auto-apply a finding the moment it is identified. A batch of pasted findings is evaluate-only by default even when it carries fix-language; "evaluate only" means do not apply the change, but still propose the fix.
+- **Code review / suggestion evaluation:** for a review you request or paste, compile all findings into a single list before editing any file. Wait for explicit "apply all" or selective approval. Never auto-apply a finding the moment it is identified. A batch of pasted findings is evaluate-only by default even when it carries fix-language; "evaluate only" means do not apply the change, but still propose the fix. Self-review of your own change is the exception (§9).
 - **Delegated background work gets a stated time budget before it starts**, is polled for progress rather than status, and is cancelled and done inline once the budget expires. "Running" is not progress: two consecutive polls showing the same repeated command with no new output means cancel, not keep waiting. Never close a response with a pending job as its final state; if work is still outstanding, say what will be done about it and by when.
 - **Search exhaustiveness:** when asked to update "all" occurrences of something, search the full codebase before reporting done. Do not stop at the first match.
 - **A stated preference is a codebase-wide instruction.** A design, UX, or behavior preference ("I don't like red borders", "always X", "never Y") applies to every instance across the codebase, not just the file shown. It does not license unrelated changes.
@@ -188,6 +189,7 @@ This project runs **Next.js 16.3.4**. Do not rely on training data for Next.js A
   - Exercise the awkward states (long scrolled list, empty state, signed-out variant), not just the happy path.
   - A style override competing with an existing rule (shadcn default, theme token, specificity) needs its computed styles read back. A screenshot glance is not proof.
   - Save screenshots to `.playwright/<name>.png` (gitignored). A bare filename lands in the repo root.
+- **Self-review before reporting done.** Once verified, run the `code-review` and `security-review` skills on the uncommitted diff. Fix in-scope bugs, edge cases, and regressions the change caused (day-one code, no approval round); flag anything out of scope in the summary. After any fix, rerun every verification step (typecheck, tests, build, browser). The task is not done until this passes.
 - **Make requested visual changes clearly perceptible in one step.** When asked to increase spacing, size, or emphasis, a marginal bump (roughly 16px or less, or a single Tailwind step) reads as "nothing changed" and wastes a round trip. If the target amount is unspecified, err on the larger side and invite them to dial it back.
 - **Check contrast before proposing a new color-on-color element.** Small text on a fill needs 4.5:1 (WCAG AA); it often decides between candidates that look equally good.
 
@@ -221,5 +223,6 @@ Categories route to sections: `decision` to `## Decisions`, `completed` to `## C
 - [ ] `loading.tsx` / `error.tsx` / `<Suspense>` where needed? (§9)
 - [ ] Verified with a real render? (§9)
 - [ ] `npm run build` (`next build`) passes before reporting done or opening a PR, for any change to pages, layouts, data loading, or dynamic reads? Tests, `tsc`, and the dev server do not catch prerender errors. (§9)
+- [ ] `code-review` + `security-review` run on the diff, in-scope findings fixed and re-verified? (§9)
 - [ ] No em dashes in user-facing copy? (Agent Behavior)
 - [ ] No `git commit` or `git push` run? (Agent Behavior)

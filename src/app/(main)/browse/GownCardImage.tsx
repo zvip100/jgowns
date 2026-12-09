@@ -8,6 +8,9 @@ type GownCardImageProps = {
   blurDataUrl?: string;
   alt: string;
   loading?: "eager" | "lazy";
+  fetchPriority?: "low";
+  /** Called once the photo has decoded, or failed, so nothing waits on it forever. */
+  onReady?: () => void;
   className?: string;
 };
 
@@ -17,6 +20,8 @@ export function GownCardImage({
   blurDataUrl,
   alt,
   loading,
+  fetchPriority,
+  onReady,
   className,
 }: GownCardImageProps) {
   return (
@@ -27,6 +32,9 @@ export function GownCardImage({
       sizes='(max-width: 640px) 100vw, (max-width: 1024px) 56vw, 30vw'
       quality={IMAGE_QUALITY}
       loading={loading}
+      fetchPriority={fetchPriority}
+      onLoad={onReady}
+      onError={onReady}
       draggable={false}
       className={cn(
         "object-cover transition duration-500 can-hover:group-hover:scale-[1.045]",
