@@ -29,9 +29,17 @@ type PhotoStripProps = {
 type TouchStart = { x: number; y: number; isAtEnd: boolean; nextIndex: number };
 type PointerPosition = { x: number; y: number };
 
-/** Half a screen above and one below: far enough ahead to finish before the visitor arrives. */
-const PRELOAD_ROOT_MARGIN = "50% 0px 100% 0px";
 const SWIPE_THRESHOLD_PX = 24;
+
+/**
+ * Half a screen above and one below: far enough ahead to finish before the
+ * visitor arrives. In pixels, since the spec resolves percentage margins
+ * against the width and Chromium against the height.
+ */
+function preloadRootMargin(): string {
+  const height = window.innerHeight;
+  return `${Math.round(height / 2)}px 0px ${height}px 0px`;
+}
 
 /** Follows the CSS: the hover layout clips the strip, the swipe layout scrolls it. */
 function isSwipeLayout(strip: HTMLElement): boolean {
@@ -88,7 +96,7 @@ export function PhotoStrip({
           dispatch({ type: "near" });
         }
       },
-      { rootMargin: PRELOAD_ROOT_MARGIN },
+      { rootMargin: preloadRootMargin() },
     );
     observer.observe(strip);
     return () => observer.disconnect();

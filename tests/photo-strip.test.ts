@@ -175,7 +175,7 @@ describe("PhotoStrip", () => {
     const cleanups = runEffects();
     expect(observers).toHaveLength(1);
     expect(observers[0].observe).toHaveBeenCalledWith(strip);
-    expect(observers[0].options).toEqual({ rootMargin: "50% 0px 100% 0px" });
+    expect(observers[0].options).toEqual({ rootMargin: "400px 0px 800px 0px" });
 
     observers[0].callback([{ isIntersecting: false }]);
     expect(render(makeStrip("hover")).images).toHaveLength(1);
