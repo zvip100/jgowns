@@ -43,15 +43,43 @@ describe("proxy matcher", () => {
 });
 
 describe("proxy dashboard gate", () => {
-  it("redirects signed-out visitors to login, preserving the destination", async () => {
+  it.each([
+    ["/dashboard", "%2Fdashboard"],
+    ["/dashboard/edit/abc?step=2", "%2Fdashboard%2Fedit%2Fabc%3Fstep%3D2"],
+    ["/dashboard/newer", "%2Fdashboard%2Fnewer"],
+    ["/dashboard/new/extra", "%2Fdashboard%2Fnew%2Fextra"],
+  ])("redirects signed-out visitors from %s to login, preserving the destination", async (path, next) => {
     setSession(null);
 
-    const response = await proxy(request("/dashboard/new?step=2"));
+    const response = await proxy(request(path));
 
     expect(response.status).toBe(307);
     expect(response.headers.get("location")).toBe(
-      "https://jgowns.test/login?next=%2Fdashboard%2Fnew%3Fstep%3D2",
+      `https://jgowns.test/login?next=${next}`,
     );
+  });
+
+  it.each([
+    ["/dashboard/new", "%2Fdashboard%2Fnew"],
+    ["/dashboard/new?step=2", "%2Fdashboard%2Fnew%3Fstep%3D2"],
+  ])("sends signed-out sellers from %s to registration", async (path, next) => {
+    setSession(null, [{ name: "sb-access-token", value: "" }]);
+
+    const response = await proxy(request(path));
+
+    expect(response.status).toBe(307);
+    expect(response.headers.get("location")).toBe(
+      `https://jgowns.test/register?next=${next}`,
+    );
+    expect(response.cookies.get("sb-access-token")?.value).toBe("");
+  });
+
+  it("lets a signed-in seller reach the new-listing page", async () => {
+    setSession(SELLER);
+
+    const response = await proxy(request("/dashboard/new"));
+
+    expect(response.headers.get("location")).toBeNull();
   });
 
   it("lets any signed-in user through", async () => {

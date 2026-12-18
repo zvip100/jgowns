@@ -42,6 +42,8 @@ describe("analytics event catalogue", () => {
       registerStarted: "register_started",
       registerCompleted: "register_completed",
       signinCompleted: "signin_completed",
+      passwordResetRequested: "password_reset_requested",
+      passwordResetCompleted: "password_reset_completed",
       listingDraftStarted: "listing_draft_started",
       photoUploadStarted: "photo_upload_started",
       photoUploadSucceeded: "photo_upload_succeeded",

@@ -199,6 +199,15 @@ A shared memory file at the project root. Read it before every task; its content
 
 Record after completing a feature, making an architectural decision, or discovering something to avoid, and when explicitly told to remember something. Spec and proposal docs do not earn an entry; only implemented work and decisions actually made do. Check **Uncommitted = draft** below before appending.
 
+**Record only what the code and its commit cannot show.** Never restate the diff (files added or moved, functions written, tests added). Keep every clause that prevents a specific future mistake:
+
+- **Why** this approach beat the obvious one, and which user decisions it follows.
+- **Rejected alternatives and declined review findings**, with the reason, so they are not raised again.
+- **Traps:** code that looks redundant but is load-bearing, input that looks safe but is not, tool output that must be corrected.
+- **Facts outside the code:** gitignored scripts that depend on a name or id, analytics data skewed before a date, external service behavior.
+
+When the point of an entry is a trap, file it as `never`, not `completed`.
+
 Format, one line per entry: `- [MM-DD-YYYY] <category>: <concise description>`
 
 Categories route to sections: `decision` to `## Decisions`, `completed` to `## Completed`, `never` to `## Never`. **Every entry goes at the bottom of its own category section, never at the bottom of the file** (the file ends with `## Never`, so blind appending misfiles it). Find the section header first, then append after that section's last entry, immediately above the next `##`. Within a section, entries stay in the order they were added, oldest first.

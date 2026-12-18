@@ -18,16 +18,19 @@ function withSessionCookies(
   return response;
 }
 
-function redirectToLogin(
+/**
+ * Every Sell button links to the new-listing page, and most signed-out sellers
+ * have no account yet, so that page alone opens on registration.
+ */
+function redirectToAuth(
   request: NextRequest,
   supabaseResponse: NextResponse,
 ): NextResponse {
-  const loginUrl = new URL("/login", request.url);
-  loginUrl.searchParams.set(
-    "next",
-    request.nextUrl.pathname + request.nextUrl.search,
-  );
-  return withSessionCookies(NextResponse.redirect(loginUrl), supabaseResponse);
+  const { pathname, search } = request.nextUrl;
+  const authPath = pathname === "/dashboard/new" ? "/register" : "/login";
+  const authUrl = new URL(authPath, request.url);
+  authUrl.searchParams.set("next", pathname + search);
+  return withSessionCookies(NextResponse.redirect(authUrl), supabaseResponse);
 }
 
 /**
@@ -77,11 +80,11 @@ export async function proxy(request: NextRequest) {
 
   const { pathname } = request.nextUrl;
 
-  // Protect dashboard routes — redirect to login, preserving the intended destination.
+  // Protect dashboard routes — redirect to an auth page, preserving the intended destination.
   // Copy Supabase's cookie mutations (e.g. clearing a stale session after a failed
   // refresh) onto the redirect, or they are silently dropped.
   if (pathname.startsWith("/dashboard") && !user) {
-    return redirectToLogin(request, supabaseResponse);
+    return redirectToAuth(request, supabaseResponse);
   }
 
   // /admin is never redirected to login: a login prompt confirms an admin surface

@@ -146,6 +146,14 @@ describe("GET auth callback", () => {
 describe("auth completion events", () => {
   const CREATED_AT = "2026-09-01T12:00:00.000Z";
 
+  const emailUser = {
+    id: "u-email",
+    app_metadata: { provider: "email", role: "seller" },
+    created_at: CREATED_AT,
+    // Confirmation can land long after signup; email never signs in here.
+    last_sign_in_at: "2026-09-03T12:00:00.000Z",
+  };
+
   function googleUser(lastSignInAt: string) {
     return {
       id: "u-google",
@@ -157,15 +165,7 @@ describe("auth completion events", () => {
 
   it("counts a confirmed email signup as a registration", async () => {
     mockExchangeCodeForSession.mockResolvedValue({
-      data: {
-        user: {
-          id: "u-email",
-          app_metadata: { provider: "email", role: "seller" },
-          created_at: CREATED_AT,
-          // Confirmation can land long after signup; email never signs in here.
-          last_sign_in_at: "2026-09-03T12:00:00.000Z",
-        },
-      },
+      data: { user: emailUser },
       error: null,
     });
 
@@ -213,6 +213,39 @@ describe("auth completion events", () => {
 
     expect(mockCaptureServerEvent).not.toHaveBeenCalled();
   });
+
+  it("captures nothing for a recovery link that carries an onward destination", async () => {
+    mockExchangeCodeForSession.mockResolvedValue({
+      data: { user: emailUser },
+      error: null,
+    });
+    const next = encodeURIComponent("/reset-password?next=%2Fdashboard%2Fnew");
+
+    const response = await GET(callbackRequest(`?code=auth-code&next=${next}`));
+
+    expect(mockCaptureServerEvent).not.toHaveBeenCalled();
+    expect(response.headers.get("location")).toBe(
+      "https://jgowns.test/reset-password?next=%2Fdashboard%2Fnew",
+    );
+  });
+
+  it.each(["/dashboard/new", "/browse?from=/reset-password"])(
+    "still counts a confirmed signup headed to %s",
+    async (destination) => {
+      mockExchangeCodeForSession.mockResolvedValue({
+        data: { user: emailUser },
+        error: null,
+      });
+      const next = encodeURIComponent(destination);
+
+      await GET(callbackRequest(`?code=auth-code&next=${next}`));
+
+      expect(mockCaptureServerEvent).toHaveBeenCalledExactlyOnceWith(
+        "register_completed",
+        { method: "email" },
+      );
+    },
+  );
 
   it("captures nothing when the exchange fails", async () => {
     mockExchangeCodeForSession.mockResolvedValue({

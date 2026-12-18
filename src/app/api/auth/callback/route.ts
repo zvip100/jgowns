@@ -35,8 +35,8 @@ async function captureAuthCompletion(
   next: string | null,
 ): Promise<void> {
   // A recovery link finishes here too, and resetting a password is neither a
-  // registration nor a sign-in.
-  if (next === "/reset-password") return;
+  // registration nor a sign-in. It may carry its own onward `next` as a query.
+  if (next?.split("?")[0] === "/reset-password") return;
 
   const method = user.app_metadata.provider === "google" ? "google" : "email";
   // Email accounts only ever reach this route to confirm a signup.

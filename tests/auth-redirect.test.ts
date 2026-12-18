@@ -3,6 +3,7 @@ import { describe, it, expect } from "vitest";
 import {
   authErrorReasonFromHash,
   postAuthPath,
+  resolveAuthQuery,
   safeNextPath,
   safePostAuthPath,
   withPostAuthPath,
@@ -166,5 +167,43 @@ describe("withPostAuthPath", () => {
   it("returns the bare path when next is empty or unsafe", () => {
     expect(withPostAuthPath("/login", "")).toBe("/login");
     expect(withPostAuthPath("/login", "https://evil.com")).toBe("/login");
+  });
+});
+
+describe("safeNextPath URL normalization", () => {
+  it.each([
+    "/\t/evil.com",
+    "/\n/evil.com",
+    "/\r/evil.com",
+    "/.//evil.com",
+    "/x/..//evil.com",
+    "/x/..\\/evil.com",
+    "/./login",
+    "/x/../register",
+    "/x/../api/auth/callback",
+  ])("rejects %j, which resolves somewhere else", (next) => {
+    expect(safeNextPath(next)).toBeNull();
+  });
+
+  it("keeps ordinary paths, queries and hashes untouched", () => {
+    expect(safeNextPath("/browse?size=8&from=//x#top")).toBe("/browse?size=8&from=//x#top");
+  });
+});
+
+describe("resolveAuthQuery", () => {
+  it("returns the sanitized next and the message for a known error", () => {
+    expect(resolveAuthQuery({ next: "/dashboard/new", error: "auth" })).toEqual({
+      next: "/dashboard/new",
+      errorMessage: "We could not sign you in. Please try again.",
+    });
+  });
+
+  it("uses an empty next when none, or an unsafe one, was requested", () => {
+    expect(resolveAuthQuery({})).toEqual({ next: "", errorMessage: undefined });
+    expect(resolveAuthQuery({ next: "//evil.com", error: null }).next).toBe("");
+  });
+
+  it.each(["__proto__", "constructor", "nope"])("ignores the unknown error %s", (error) => {
+    expect(resolveAuthQuery({ error }).errorMessage).toBeUndefined();
   });
 });

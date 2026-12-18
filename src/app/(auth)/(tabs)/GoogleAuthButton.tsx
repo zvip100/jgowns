@@ -1,6 +1,6 @@
 'use client';
 
-import { useActionState } from 'react';
+import { useActionState, useEffect } from 'react';
 import { signInWithGoogle, type GoogleAuthState } from '@/lib/actions/auth';
 import { captureEvent } from '@/lib/analytics/client';
 import { SELLER_EVENTS } from '@/lib/analytics/events';
@@ -35,16 +35,25 @@ function GoogleIcon({ className }: GoogleIconProps) {
   );
 }
 
-type GoogleAuthButtonProps = { next: string; isRegistration: boolean };
+type GoogleAuthButtonProps = {
+  next: string;
+  isRegistration: boolean;
+  onPendingChange: (isPending: boolean) => void;
+};
 
 export default function GoogleAuthButton({
   next,
   isRegistration,
+  onPendingChange,
 }: GoogleAuthButtonProps) {
   const [state, formAction, isPending] = useActionState(
     signInWithGoogle,
     INITIAL_STATE,
   );
+
+  useEffect(() => {
+    onPendingChange(isPending);
+  }, [isPending, onPendingChange]);
 
   return (
     <form action={formAction} className="flex flex-col gap-2">
