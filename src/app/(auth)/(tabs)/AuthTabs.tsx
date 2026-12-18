@@ -53,7 +53,9 @@ export default function AuthTabs() {
 
   const selectTab = (tab: AuthTab): void => {
     setActiveTab(tab);
-    window.history.replaceState(null, '', `/${tab}${window.location.search}`);
+    // The hash can carry a Google sign-in error that AuthErrorBanner has not read yet.
+    const { search, hash } = window.location;
+    window.history.replaceState(null, '', `/${tab}${search}${hash}`);
     document.title = AUTH_TABS[tab].documentTitle;
   };
 

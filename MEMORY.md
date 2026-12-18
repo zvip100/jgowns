@@ -109,6 +109,10 @@ Uncommitted entries are still a draft. Before adding a line, `git diff MEMORY.md
 
 - [12-17-2026] decision: `password_reset_completed` is sent from `updatePassword`, not the auth callback, because opening the reset link isn't a reset. `password_reset_requested` can include emails with no account, since Supabase doesn't reveal whether one exists. PostHog `register_completed` totals before 12-17-2026 are slightly high, because resets that carried a destination were counted as registrations.
 
+- [12-18-2026] decision: Declined (PR #37 Copilot): locking "Sign in instead" while the Google button is pending. Clicking it after Google is a deliberate switch to email sign-in, so dropping the Google redirect is what the user asked for. The tab lock stays because the Google button is on both tabs, so a tab switch does not mean "cancel Google".
+
+- [12-18-2026] decision: The auth error banner (`?error=` or a Supabase `#error` fragment, from Google, email confirmation or reset links) shows only on the Sign in tab, because the callback always lands on `/login`. It is hidden with `hidden`, not unmounted, so it keeps its message and still reads a fragment that arrives while Register is open. User decision: tab switches keep `?error=` in the address, so a refresh shows the banner again on Sign in. Rejected: dropping the error on a switch (fits an expired confirmation link, but a banned Google account is still banned on Register).
+
 ## Completed
 
 - [06-01-2026] completed: Fixed invalid listing ID showing error page — UUID guard in browse/[id]/page.tsx + dedicated not-found.tsx for that route
@@ -315,3 +319,5 @@ Uncommitted entries are still a draft. Before adding a line, `git diff MEMORY.md
 - [12-17-2026] never: Never validate a `next` path with string-prefix checks alone. `/<tab>/evil.com` and `/.//evil.com` pass them but resolve to another site, so `safeNextPath` checks the browser-normalized path. Never look up a raw query value in a plain object such as `AUTH_SIGN_IN_ERROR_MESSAGES`: `?error=__proto__` returns a built-in value and crashed the page, so `resolveAuthQuery` checks for an own property.
 
 - [12-17-2026] never: Never accept the shadcn CLI's `import { cn } from "cn"` or the `cn` package it adds. Point the import at `@/lib/utils`, like the other primitives, and remove the dependency.
+
+- [12-18-2026] never: Never drop `location.hash` when `selectTab` rewrites the auth address. A banned Google sign-in returns its reason only in the fragment, and `AuthErrorBanner` reads it after the tabs are already clickable, so a quick tab switch erased the message.

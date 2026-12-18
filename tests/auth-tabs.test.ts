@@ -54,6 +54,7 @@ const replaceState = vi.fn((_data: unknown, _unused: string, url: string) => {
   const parsed = new URL(url, "https://jgowns.test");
   location.pathname = parsed.pathname;
   location.search = parsed.search;
+  location.hash = parsed.hash;
 });
 const documentStub = { title: "" };
 
@@ -61,6 +62,7 @@ function open(path: string): void {
   const url = new URL(path, "https://jgowns.test");
   location.pathname = url.pathname;
   location.search = url.search;
+  location.hash = url.hash;
 }
 
 function render(): ReactNode {
@@ -164,6 +166,40 @@ describe("AuthTabs", () => {
       isRegistration: false,
     });
     expect(byType(tree, "error-banner").props.initialMessage).toBe(
+      "We could not sign you in. Please try again.",
+    );
+  });
+
+  it("keeps a sign-in error fragment the banner has not read yet", () => {
+    open("/login?next=%2Fdashboard#error=access_denied&error_code=user_banned");
+
+    clickTab(render(), "register");
+
+    expect(replaceState).toHaveBeenLastCalledWith(
+      null,
+      "",
+      "/register?next=%2Fdashboard#error=access_denied&error_code=user_banned",
+    );
+  });
+
+  it("shows the error banner only on the sign-in tab, however often the tabs switch", () => {
+    open("/login?error=auth");
+    const bannerHidden = (tree: ReactNode): unknown =>
+      only(
+        tree,
+        (props, own) =>
+          own === "div" && (props.children as AnyElement | undefined)?.type === "error-banner",
+      ).props.hidden;
+
+    expect(bannerHidden(render())).toBe(false);
+
+    for (let round = 0; round < 2; round += 1) {
+      clickTab(render(), "register");
+      expect(bannerHidden(render())).toBe(true);
+      clickTab(render(), "login");
+      expect(bannerHidden(render())).toBe(false);
+    }
+    expect(byType(render(), "error-banner").props.initialMessage).toBe(
       "We could not sign you in. Please try again.",
     );
   });

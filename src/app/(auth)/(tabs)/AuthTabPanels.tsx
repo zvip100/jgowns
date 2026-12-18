@@ -44,7 +44,10 @@ export default function AuthTabPanels({
 
   return (
     <>
-      <AuthErrorBanner key={errorMessage} initialMessage={errorMessage} />
+      {/* Every auth error lands on /login; hidden, not unmounted, so it can still read the hash. */}
+      <div hidden={activeTab !== 'login'}>
+        <AuthErrorBanner key={errorMessage} initialMessage={errorMessage} />
+      </div>
       <GoogleAuthButton
         next={next}
         isRegistration={activeTab === 'register'}
