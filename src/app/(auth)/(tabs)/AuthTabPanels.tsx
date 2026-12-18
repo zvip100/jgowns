@@ -45,7 +45,7 @@ export default function AuthTabPanels({
   return (
     <>
       {/* Every auth error lands on /login; hidden, not unmounted, so it can still read the hash. */}
-      <div hidden={activeTab !== 'login'}>
+      <div hidden={activeTab !== 'login'} className="empty:hidden">
         <AuthErrorBanner key={errorMessage} initialMessage={errorMessage} />
       </div>
       <GoogleAuthButton

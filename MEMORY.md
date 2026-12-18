@@ -321,3 +321,5 @@ Uncommitted entries are still a draft. Before adding a line, `git diff MEMORY.md
 - [12-17-2026] never: Never accept the shadcn CLI's `import { cn } from "cn"` or the `cn` package it adds. Point the import at `@/lib/utils`, like the other primitives, and remove the dependency.
 
 - [12-18-2026] never: Never drop `location.hash` when `selectTab` rewrites the auth address. A banned Google sign-in returns its reason only in the fragment, and `AuthErrorBanner` reads it after the tabs are already clickable, so a quick tab switch erased the message.
+
+- [12-18-2026] never: Never drop `empty:hidden` from the auth error banner's wrapper in `AuthTabPanels`. The banner renders nothing without a message, but the wrapper stays a flex item of the card and adds a second 20px gap above the Google button on Sign in (caught by Bugbot on PR #37, measured 40px vs 20px).

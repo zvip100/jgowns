@@ -184,14 +184,17 @@ describe("AuthTabs", () => {
 
   it("shows the error banner only on the sign-in tab, however often the tabs switch", () => {
     open("/login?error=auth");
-    const bannerHidden = (tree: ReactNode): unknown =>
+    const wrapper = (tree: ReactNode): AnyElement =>
       only(
         tree,
         (props, own) =>
           own === "div" && (props.children as AnyElement | undefined)?.type === "error-banner",
-      ).props.hidden;
+      );
+    const bannerHidden = (tree: ReactNode): unknown => wrapper(tree).props.hidden;
 
     expect(bannerHidden(render())).toBe(false);
+    // With no message the banner renders nothing; an empty wrapper must not add a gap.
+    expect(wrapper(render()).props.className).toContain("empty:hidden");
 
     for (let round = 0; round < 2; round += 1) {
       clickTab(render(), "register");
