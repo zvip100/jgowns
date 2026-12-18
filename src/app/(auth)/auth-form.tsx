@@ -7,17 +7,25 @@ import { PRIMARY_CTA_CLASS } from '@/lib/styles';
 import { digitsOnlyPhone } from '@/lib/utils';
 import { TextInputField } from '@/components/form/TextInputField';
 
+import type { Ref } from 'react';
+
 type AuthFieldProps = {
+  /** Set where two auth forms share a page, so labels and ids stay unique. */
+  id?: string;
   value: string;
   onChange: (value: string) => void;
 };
 
 type AuthEmailFieldProps = AuthFieldProps;
 
-export function AuthEmailField({ value, onChange }: AuthEmailFieldProps) {
+export function AuthEmailField({
+  id = 'email',
+  value,
+  onChange,
+}: AuthEmailFieldProps) {
   return (
     <TextInputField
-      id="email"
+      id={id}
       label="Email"
       type="email"
       placeholder="example@gmail.com"
@@ -30,16 +38,20 @@ export function AuthEmailField({ value, onChange }: AuthEmailFieldProps) {
 
 type AuthPasswordFieldProps = AuthFieldProps & {
   autoComplete: 'current-password' | 'new-password';
+  ref?: Ref<HTMLInputElement>;
 };
 
 export function AuthPasswordField({
+  id = 'password',
   value,
   onChange,
   autoComplete,
+  ref,
 }: AuthPasswordFieldProps) {
   return (
     <TextInputField
-      id="password"
+      ref={ref}
+      id={id}
       label="Password"
       type="password"
       placeholder="••••••••"

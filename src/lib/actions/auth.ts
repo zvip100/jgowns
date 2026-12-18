@@ -28,7 +28,7 @@ export type SignUpInput = {
 };
 export type SignUpResult =
   | { success: true; message: string }
-  | { error: string };
+  | { error: string; reason?: "account-exists" };
 export type GoogleAuthState = { error: string | null };
 export type RequestPasswordResetInput = { email: string; next?: string };
 export type RequestPasswordResetResult =
@@ -37,8 +37,10 @@ export type RequestPasswordResetResult =
 export type UpdatePasswordInput = { password: string; next?: string };
 
 const SIGN_UP_SUCCESS_MESSAGE = "Check your email to confirm your account!";
-const ACCOUNT_EXISTS_MESSAGE =
-  "An account with this email already exists. Sign in instead.";
+const ACCOUNT_EXISTS_RESULT: SignUpResult = {
+  error: "An account with this email already exists.",
+  reason: "account-exists",
+};
 const RESET_EMAIL_SENT_MESSAGE =
   "Check your email for a link to reset your password.";
 const RESET_PASSWORD_PATH = "/reset-password";
@@ -152,6 +154,9 @@ export async function signUp(input: SignUpInput): Promise<SignUpResult> {
     },
   });
 
+  // Supabase's answer for an existing email when confirmation is off.
+  if (error?.code === "user_already_exists") return ACCOUNT_EXISTS_RESULT;
+
   if (error) {
     console.error("Sign-up failed:", error.message);
     return { error: error.message };
@@ -160,7 +165,7 @@ export async function signUp(input: SignUpInput): Promise<SignUpResult> {
   // With email confirmation on, Supabase answers an existing email with a
   // placeholder user that has no identities instead of an error.
   if (data.user?.identities?.length === 0) {
-    return { error: ACCOUNT_EXISTS_MESSAGE };
+    return ACCOUNT_EXISTS_RESULT;
   }
 
   return { success: true, message: SIGN_UP_SUCCESS_MESSAGE };
@@ -189,6 +194,8 @@ export async function requestPasswordReset(
     return { error: error.message };
   }
 
+  await captureServerEvent(SELLER_EVENTS.passwordResetRequested);
+
   return { success: true, message: RESET_EMAIL_SENT_MESSAGE };
 }
 
@@ -212,6 +219,8 @@ export async function updatePassword(
     console.error("Password update failed:", error.message);
     return { error: error.message };
   }
+
+  await captureServerEvent(SELLER_EVENTS.passwordResetCompleted);
 
   revalidatePath("/", "layout");
   redirect(postAuthPath(auth.user, input.next));

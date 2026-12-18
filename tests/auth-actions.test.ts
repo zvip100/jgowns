@@ -12,6 +12,7 @@ const {
   mockResetPasswordForEmail,
   mockUpdateUser,
   mockCreateClient,
+  mockCaptureServerEvent,
 } = vi.hoisted(() => ({
   mockRedirect: vi.fn(),
   mockHeaders: vi.fn(),
@@ -24,12 +25,16 @@ const {
   mockResetPasswordForEmail: vi.fn(),
   mockUpdateUser: vi.fn(),
   mockCreateClient: vi.fn(),
+  mockCaptureServerEvent: vi.fn(),
 }));
 
 vi.mock("next/navigation", () => ({ redirect: mockRedirect }));
 vi.mock("next/headers", () => ({ headers: mockHeaders }));
 vi.mock("next/cache", () => ({ revalidatePath: mockRevalidatePath }));
 vi.mock("@/lib/supabase/server", () => ({ createClient: mockCreateClient }));
+vi.mock("@/lib/analytics/server", () => ({
+  captureServerEvent: mockCaptureServerEvent,
+}));
 
 import {
   getAuthClient,
@@ -66,6 +71,7 @@ beforeEach(() => {
   mockSignOut.mockReset();
   mockResetPasswordForEmail.mockReset();
   mockUpdateUser.mockReset();
+  mockCaptureServerEvent.mockReset();
   mockRevalidatePath.mockReset();
   mockRedirect.mockReset().mockImplementation(() => {
     throw new Error("NEXT_REDIRECT");
@@ -369,8 +375,34 @@ describe("signUp", () => {
     const result = await signUp({ email: "a@b.com", password: "secret6" });
 
     expect(result).toEqual({
-      error: "An account with this email already exists. Sign in instead.",
+      error: "An account with this email already exists.",
+      reason: "account-exists",
     });
+  });
+
+  it("reports an existing account when Supabase answers with an error code", async () => {
+    mockSignUp.mockResolvedValue({
+      data: { user: null },
+      error: { code: "user_already_exists", message: "User already registered" },
+    });
+
+    const result = await signUp({ email: "a@b.com", password: "secret6" });
+
+    expect(result).toEqual({
+      error: "An account with this email already exists.",
+      reason: "account-exists",
+    });
+  });
+
+  it("gives other sign-up errors no reason", async () => {
+    mockSignUp.mockResolvedValue({
+      data: { user: null },
+      error: { code: "weak_password", message: "Password is too weak" },
+    });
+
+    const result = await signUp({ email: "a@b.com", password: "secret6" });
+
+    expect(result).toEqual({ error: "Password is too weak" });
   });
 
   it("treats a new user with an identity as a successful sign-up", async () => {
@@ -580,6 +612,52 @@ describe("updatePassword", () => {
       error: "New password should be different from the old password.",
     });
     expect(mockRedirect).not.toHaveBeenCalled();
+  });
+});
+
+describe("password reset events", () => {
+  it("counts a request with no personal details", async () => {
+    mockResetPasswordForEmail.mockResolvedValue({ error: null });
+
+    await requestPasswordReset({ email: "a@b.com", next: "/dashboard/new" });
+
+    expect(mockCaptureServerEvent.mock.calls).toEqual([
+      ["password_reset_requested"],
+    ]);
+  });
+
+  it("counts nothing for a rejected request", async () => {
+    await requestPasswordReset({ email: "not-an-email" });
+    mockResetPasswordForEmail.mockResolvedValue({
+      error: { message: "Email rate limit exceeded" },
+    });
+    await requestPasswordReset({ email: "a@b.com" });
+
+    expect(mockCaptureServerEvent).not.toHaveBeenCalled();
+  });
+
+  it("counts a saved password once, and not as a sign-in", async () => {
+    mockGetUser.mockResolvedValue({ data: { user: { id: "u1" } }, error: null });
+    mockUpdateUser.mockResolvedValue({ error: null });
+
+    await expect(updatePassword({ password: "secret6" })).rejects.toThrow(
+      "NEXT_REDIRECT",
+    );
+
+    expect(mockCaptureServerEvent.mock.calls).toEqual([
+      ["password_reset_completed"],
+    ]);
+  });
+
+  it("counts nothing when the password is not saved", async () => {
+    await updatePassword({ password: "123" });
+    mockGetUser.mockResolvedValue({ data: { user: null }, error: null });
+    await updatePassword({ password: "secret6" });
+    mockGetUser.mockResolvedValue({ data: { user: { id: "u1" } }, error: null });
+    mockUpdateUser.mockResolvedValue({ error: { message: "Same password" } });
+    await updatePassword({ password: "secret6" });
+
+    expect(mockCaptureServerEvent).not.toHaveBeenCalled();
   });
 });
 

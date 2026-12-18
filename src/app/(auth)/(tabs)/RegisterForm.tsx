@@ -5,37 +5,47 @@ import { useState, useLayoutEffect } from 'react';
 import { signUp } from '@/lib/actions/auth';
 import { captureClientException, captureEvent } from '@/lib/analytics/client';
 import { SELLER_EVENTS } from '@/lib/analytics/events';
+import { LEGAL_LINK_CLASS } from '@/lib/styles';
 import { Alert, AlertDescription } from '@/components/ui/alert';
 import { FieldError, FieldGroup } from '@/components/ui/field';
 
 import {
-  AuthAltLink,
   AuthEmailField,
   AuthPasswordField,
   AuthPhoneField,
   AuthSubmitButton,
 } from '../auth-form';
 
-type RegisterFormProps = { next: string };
+type RegisterFormProps = {
+  next: string;
+  onSignInInstead: (email: string) => void;
+};
 
-export default function RegisterForm({ next }: RegisterFormProps) {
+export default function RegisterForm({
+  next,
+  onSignInInstead,
+}: RegisterFormProps) {
   const [email, setEmail] = useState('');
   const [password, setPassword] = useState('');
   const [phone, setPhone] = useState('');
   const [msg, setMsg] = useState('');
   const [isError, setIsError] = useState(false);
+  const [existingEmail, setExistingEmail] = useState('');
   const [loading, setLoading] = useState(false);
 
   useLayoutEffect(() => {
     return () => {
+      setPassword('');
       setIsError(false);
       setMsg('');
+      setExistingEmail('');
     };
   }, []);
 
   const handleRegister = async () => {
     setMsg('');
     setIsError(false);
+    setExistingEmail('');
     setLoading(true);
     captureEvent(SELLER_EVENTS.registerStarted, { method: 'email' });
     try {
@@ -43,6 +53,7 @@ export default function RegisterForm({ next }: RegisterFormProps) {
       if ('error' in result) {
         setIsError(true);
         setMsg(result.error);
+        if (result.reason === 'account-exists') setExistingEmail(email);
       } else {
         setIsError(false);
         setMsg(result.message);
@@ -59,15 +70,27 @@ export default function RegisterForm({ next }: RegisterFormProps) {
   return (
     <form onSubmit={(e) => { e.preventDefault(); handleRegister(); }}>
       <FieldGroup>
-        <AuthEmailField value={email} onChange={setEmail} />
+        <AuthEmailField id="register-email" value={email} onChange={setEmail} />
         <AuthPasswordField
+          id="register-password"
           value={password}
           onChange={setPassword}
           autoComplete="new-password"
         />
         <AuthPhoneField value={phone} onChange={setPhone} />
         {msg && (isError ? (
-          <FieldError>{msg}</FieldError>
+          <FieldError>
+            {msg}
+            {existingEmail && (
+              <button
+                type="button"
+                onClick={() => onSignInInstead(existingEmail)}
+                className={`block py-2 font-semibold ${LEGAL_LINK_CLASS}`}
+              >
+                Sign in instead
+              </button>
+            )}
+          </FieldError>
         ) : (
           <Alert
             className="border-green-200 bg-green-50 text-green-700"
@@ -77,12 +100,6 @@ export default function RegisterForm({ next }: RegisterFormProps) {
           </Alert>
         ))}
         <AuthSubmitButton pending={loading} label="Sign Up" pendingLabel="Creating account…" />
-        <AuthAltLink
-          prompt="Already have an account?"
-          linkText="Sign in"
-          to="/login"
-          next={next}
-        />
       </FieldGroup>
     </form>
   );

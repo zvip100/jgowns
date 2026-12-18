@@ -13,16 +13,30 @@ import {
   AuthSubmitButton,
 } from '../auth-form';
 
-type LoginFormProps = { next: string };
+import type { RefObject } from 'react';
 
-export default function LoginForm({ next }: LoginFormProps) {
-  const [email, setEmail] = useState('');
+type LoginFormProps = {
+  next: string;
+  email: string;
+  onEmailChange: (email: string) => void;
+  passwordRef: RefObject<HTMLInputElement | null>;
+};
+
+export default function LoginForm({
+  next,
+  email,
+  onEmailChange,
+  passwordRef,
+}: LoginFormProps) {
   const [password, setPassword] = useState('');
   const [error, setError] = useState('');
   const [loading, setLoading] = useState(false);
 
   useLayoutEffect(() => {
-    return () => setError('');
+    return () => {
+      setError('');
+      setPassword('');
+    };
   }, []);
 
   const handleLogin = async () => {
@@ -42,8 +56,9 @@ export default function LoginForm({ next }: LoginFormProps) {
   return (
     <form onSubmit={(e) => { e.preventDefault(); handleLogin(); }}>
       <FieldGroup>
-        <AuthEmailField value={email} onChange={setEmail} />
+        <AuthEmailField value={email} onChange={onEmailChange} />
         <AuthPasswordField
+          ref={passwordRef}
           value={password}
           onChange={setPassword}
           autoComplete="current-password"
@@ -56,12 +71,6 @@ export default function LoginForm({ next }: LoginFormProps) {
         />
         {error && <FieldError>{error}</FieldError>}
         <AuthSubmitButton pending={loading} label="Sign In" pendingLabel="Signing in…" />
-        <AuthAltLink
-          prompt="New here?"
-          linkText="Create an account"
-          to="/register"
-          next={next}
-        />
       </FieldGroup>
     </form>
   );

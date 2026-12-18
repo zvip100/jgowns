@@ -32,6 +32,8 @@ export function authErrorReasonFromHash(
 
 const ADMIN_PATH_PATTERN = /^\/admin([/?#]|$)/;
 const API_PATH_PATTERN = /^\/api([/?#]|$)/;
+/** URL parsers drop tabs and newlines, so `/<tab>/evil.com` would resolve as `//evil.com`. */
+const CONTROL_CHARACTER_PATTERN = /[\u0000-\u001f\u007f]/;
 
 /**
  * Sanitize an explicitly requested post-auth target, or return null when nothing
@@ -44,14 +46,38 @@ export function safeNextPath(next: string | null | undefined): string | null {
   if (typeof next !== "string" || next.length === 0) return null;
   if (!next.startsWith("/")) return null;
   if (next.startsWith("//") || next.startsWith("/\\")) return null;
+  if (CONTROL_CHARACTER_PATTERN.test(next)) return null;
+
+  // Judge the path a browser will resolve: `/.//evil.com` becomes `//evil.com`.
+  const { pathname } = new URL(next, "http://localhost");
   if (
-    next.startsWith("/login") ||
-    next.startsWith("/register") ||
-    API_PATH_PATTERN.test(next)
+    pathname.startsWith("//") ||
+    pathname.startsWith("/login") ||
+    pathname.startsWith("/register") ||
+    API_PATH_PATTERN.test(pathname)
   ) {
     return null;
   }
   return next;
+}
+
+/**
+ * The query an auth page acts on. An empty `next` means no destination was
+ * requested, which is what lets an admin land on /admin by default while still
+ * honoring an explicit next=/dashboard.
+ */
+export function resolveAuthQuery(query: {
+  next?: string | null;
+  error?: string | null;
+}): { next: string; errorMessage: string | undefined } {
+  const { error } = query;
+  return {
+    next: safeNextPath(query.next) ?? "",
+    errorMessage:
+      error && Object.hasOwn(AUTH_SIGN_IN_ERROR_MESSAGES, error)
+        ? AUTH_SIGN_IN_ERROR_MESSAGES[error]
+        : undefined,
+  };
 }
 
 /** Same sanitizer, collapsed to a concrete path for callers that always need one. */

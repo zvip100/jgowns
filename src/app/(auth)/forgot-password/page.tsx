@@ -21,7 +21,6 @@ export default function ForgotPasswordPage({
       title="Forgot Password"
       subtitle="We'll email you a link to reset it"
       searchParams={searchParams}
-      hasGoogleAuth={false}
       renderForm={(next) => <ForgotPasswordForm next={next} />}
     />
   );

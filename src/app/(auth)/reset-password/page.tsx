@@ -21,7 +21,6 @@ export default function ResetPasswordPage({
       title="Reset Password"
       subtitle="Choose a new password for your account"
       searchParams={searchParams}
-      hasGoogleAuth={false}
       renderForm={(next) => <ResetPasswordForm next={next} />}
     />
   );
